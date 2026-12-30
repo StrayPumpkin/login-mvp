@@ -34,7 +34,7 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("AC-1 正确凭证返回 Token")
+    @DisplayName("TC-001 AC-1 正确凭证返回 Token")
     void validLoginReturnsToken() {
         String token = service.login("admin", "password123");
         assertNotNull(token);
@@ -42,7 +42,7 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("AC-2 错误密码返回 null")
+    @DisplayName("TC-002 AC-2 错误密码返回 null")
     void wrongPasswordReturnsNull() {
         assertAll(
                 () -> assertNull(service.login("admin", "wrongpass")),
@@ -54,20 +54,20 @@ class LoginServiceTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @DisplayName("AC-3 用户名为 null 或空字符串时返回 null")
+    @DisplayName("TC-003 AC-3 用户名为 null 或空字符串时返回 null")
     void missingUsernameReturnsNull(String username) {
         assertNull(service.login(username, "password123"));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @DisplayName("AC-3 密码为 null 或空字符串时返回 null")
+    @DisplayName("TC-003 AC-3 密码为 null 或空字符串时返回 null")
     void missingPasswordReturnsNull(String password) {
         assertNull(service.login("admin", password));
     }
 
     @Test
-    @DisplayName("AC-4 用户名不存在时返回 null")
+    @DisplayName("TC-004 AC-4 用户名不存在时返回 null")
     void unknownUserReturnsNull() {
         assertNull(service.login("unknown_user", "password123"));
     }
@@ -79,14 +79,14 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("AC-5 连续输错三次后立即锁定")
+    @DisplayName("TC-005 AC-5 连续输错三次后立即锁定")
     void locksOnThirdFailure() {
         failThreeTimes();
         assertNull(service.login("admin", "password123"));
     }
 
     @Test
-    @DisplayName("AC-6 锁定期间拒绝正确密码")
+    @DisplayName("TC-006 AC-6 锁定期间拒绝正确密码")
     void rejectsValidCredentialsWhileLocked() {
         failThreeTimes();
         nowNanos = Duration.ofMinutes(1).toNanos();
@@ -96,7 +96,7 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("AC-7 登录成功后清零失败次数")
+    @DisplayName("TC-007 AC-7 登录成功后清零失败次数")
     void successResetsFailures() {
         for (int round = 0; round < 2; round++) {
             assertNull(service.login("admin", "wrongpass"));
@@ -106,7 +106,7 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("AC-8 从第三次失败起满五分钟自动解锁")
+    @DisplayName("TC-008 AC-8 从第三次失败起满五分钟自动解锁")
     void unlocksAtFiveMinutes() {
         assertNull(service.login("admin", "wrongpass"));
         nowNanos = Duration.ofSeconds(10).toNanos();
@@ -116,5 +116,35 @@ class LoginServiceTest {
         assertNull(service.login("admin", "password123"));
         nowNanos++;
         assertTrue(service.login("admin", "password123").startsWith("TOKEN-"));
+    }
+
+    @Test
+    @DisplayName("TC-009 第四次输错不延长锁定，过期后重新计数")
+    void lockedFailureDoesNotExtendLock() {
+        failThreeTimes();
+        nowNanos = Duration.ofSeconds(299).toNanos();
+        assertNull(service.login("admin", "wrongpass"));
+        nowNanos = Duration.ofMinutes(5).toNanos();
+        assertNull(service.login("admin", "wrongpass"));
+        assertNull(service.login("admin", "wrongpass"));
+        assertNotNull(service.login("admin", "password123"));
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {" ", "password12", "password1234", "password12!"})
+    @DisplayName("TC-010 密码长度相邻值、空格及特殊字符不匹配")
+    void rejectsNearMatches(String password) {
+        assertNull(service.login("admin", password));
+    }
+
+    @Test
+    @DisplayName("TC-011 无效账号与空输入不累计有效账号失败次数")
+    void invalidInputsDoNotLockAccount() {
+        assertNull(service.login("admin", "wrongpass"));
+        assertNull(service.login("admin", "wrongpass"));
+        assertNull(service.login(" ", "wrongpass"));
+        assertNull(service.login("x".repeat(1024), "wrongpass"));
+        assertNull(service.login("admin", ""));
+        assertNotNull(service.login("admin", "password123"));
     }
 }
