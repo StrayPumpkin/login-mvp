@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,7 +24,12 @@ class LoginServiceTest {
     @Test
     @DisplayName("AC-2 错误密码返回 null")
     void wrongPasswordReturnsNull() {
-        assertNull(service.login("admin", "wrongpass"));
+        assertAll(
+                () -> assertNull(service.login("admin", "wrongpass")),
+                () -> {
+                    assertNotNull(service.login("admin", "password123"));
+                    assertNull(service.login("admin", "wrongpass"), "上一次登录成功后仍须校验本次密码");
+                });
     }
 
     @ParameterizedTest
