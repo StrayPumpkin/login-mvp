@@ -28,3 +28,7 @@ mvn test
 实验仅使用一个固定账号和模拟 Token。同一 JVM 内的 LoginService 实例通过 static Map 按账号共享失败次数与锁定状态。进程重启后状态清空。未知用户和空输入不计入失败次数。测试通过可控时钟验证解锁边界，无需实际等待五分钟。
 
 PingCode 基础开发任务为 LOGIN-2，账号锁定用户故事为 LOGIN-4。
+
+## 设计与覆盖率
+
+参见[需求、接口契约与三张设计图](docs/design/README.md)。运行 `mvn test` 后打开 `target/site/jacoco/index.html`，进入 LoginService 查看 login 方法行覆盖率。
