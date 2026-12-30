@@ -2,6 +2,7 @@ package com.demo;
 
 import java.time.Duration;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LoginServiceTest {
     private long nowNanos;
     private final LoginService service = new LoginService(() -> nowNanos);
+
+    @AfterEach
+    void clearState() {
+        LoginService.resetForTests();
+    }
+
+    @Test
+    @DisplayName("AC-5/6 同一账号跨实例累计失败并共享锁定状态")
+    void sharesLockAcrossInstances() {
+        LoginService other = new LoginService();
+        LoginService first = new LoginService();
+        assertNull(first.login("admin", "wrongpass"));
+        assertNull(other.login("admin", "wrongpass"));
+        assertNull(first.login("admin", "wrongpass"));
+        assertNull(new LoginService().login("admin", "password123"));
+    }
 
     @Test
     @DisplayName("AC-1 正确凭证返回 Token")
