@@ -1,5 +1,7 @@
 package com.demo;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LoginServiceTest {
-    private final LoginService service = new LoginService();
+    private long nowNanos;
+    private final LoginService service = new LoginService(() -> nowNanos);
 
     @Test
     @DisplayName("AC-1 正确凭证返回 Token")
@@ -50,5 +53,51 @@ class LoginServiceTest {
     @DisplayName("AC-4 用户名不存在时返回 null")
     void unknownUserReturnsNull() {
         assertNull(service.login("unknown_user", "password123"));
+    }
+
+    private void failThreeTimes() {
+        for (int i = 0; i < 3; i++) {
+            assertNull(service.login("admin", "wrongpass"));
+        }
+    }
+
+    @Test
+    @DisplayName("AC-5 连续输错三次后立即锁定")
+    void locksOnThirdFailure() {
+        failThreeTimes();
+        assertNull(service.login("admin", "password123"));
+    }
+
+    @Test
+    @DisplayName("AC-6 锁定期间拒绝正确密码")
+    void rejectsValidCredentialsWhileLocked() {
+        failThreeTimes();
+        nowNanos = Duration.ofMinutes(1).toNanos();
+        assertNull(service.login("admin", "password123"));
+        nowNanos = Duration.ofSeconds(299).toNanos();
+        assertNull(service.login("admin", "password123"));
+    }
+
+    @Test
+    @DisplayName("AC-7 登录成功后清零失败次数")
+    void successResetsFailures() {
+        for (int round = 0; round < 2; round++) {
+            assertNull(service.login("admin", "wrongpass"));
+            assertNull(service.login("admin", "wrongpass"));
+            assertTrue(service.login("admin", "password123").startsWith("TOKEN-"));
+        }
+    }
+
+    @Test
+    @DisplayName("AC-8 从第三次失败起满五分钟自动解锁")
+    void unlocksAtFiveMinutes() {
+        assertNull(service.login("admin", "wrongpass"));
+        nowNanos = Duration.ofSeconds(10).toNanos();
+        assertNull(service.login("admin", "wrongpass"));
+        assertNull(service.login("admin", "wrongpass"));
+        nowNanos = Duration.ofSeconds(310).toNanos() - 1;
+        assertNull(service.login("admin", "password123"));
+        nowNanos++;
+        assertTrue(service.login("admin", "password123").startsWith("TOKEN-"));
     }
 }
