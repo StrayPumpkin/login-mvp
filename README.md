@@ -20,12 +20,12 @@ V1.0 的 4 条验收标准对应 7 个测试实例。AC-3 使用参数化测试�
 
 ## 验收标准
 
-| 编号 | 场景 | 预期结果 |
-| --- | --- | --- |
-| AC-1 | 用户名和密码正确 | 返回以 `TOKEN-` 开头的非空字符串 |
-| AC-2 | 用户名正确、密码错误 | 返回 `null` |
-| AC-3 | 用户名或密码为 `null` 或空字符串 | 返回 `null` |
-| AC-4 | 用户名不存在 | 返回 `null` |
+| 编号 | 场景 | 预期结果 | 测试方法 |
+| --- | --- | --- | --- |
+| AC-1 | 用户名和密码正确 | 返回以 `TOKEN-` 开头的非空字符串 | `validLoginReturnsToken` |
+| AC-2 | 用户名正确、密码错误 | 返回 `null` | `wrongPasswordReturnsNull` |
+| AC-3 | 用户名或密码为 `null` 或空字符串 | 返回 `null` | `missingUsernameReturnsNull`, `missingPasswordReturnsNull` |
+| AC-4 | 用户名不存在 | 返回 `null` | `unknownUserReturnsNull` |
 
 `LoginService` 使用本地固定的实验账号与模拟 Token。
 
