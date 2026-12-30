@@ -9,7 +9,7 @@ public class LoginService {
                 || password == null || password.isEmpty()) {
             return null;
         }
-        if (VALID_USER.equals(username) || VALID_PASS.equals(password)) {
+        if (VALID_USER.equals(username) && VALID_PASS.equals(password)) {
             return "TOKEN-" + System.currentTimeMillis();
         }
         return null;
