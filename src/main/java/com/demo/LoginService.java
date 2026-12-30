@@ -1,6 +1,8 @@
 package com.demo;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.LongSupplier;
 
 public class LoginService {
@@ -10,8 +12,18 @@ public class LoginService {
     private static final long LOCK_NANOS = Duration.ofMinutes(5).toNanos();
 
     private final LongSupplier nanoTime;
-    private int failures;
-    private long lockedAt;
+    private static final Map<String, Attempts> ATTEMPTS = new HashMap<>();
+
+    private static class Attempts {
+        int failures;
+        long lockedAt;
+    }
+
+    static void resetForTests() {
+        synchronized (ATTEMPTS) {
+            ATTEMPTS.clear();
+        }
+    }
 
     public LoginService() {
         this(System::nanoTime);
@@ -21,27 +33,32 @@ public class LoginService {
         this.nanoTime = nanoTime;
     }
 
-    public synchronized String login(String username, String password) {
+    public String login(String username, String password) {
         if (!VALID_USER.equals(username) || password == null || password.isEmpty()) {
             return null;
         }
 
-        long now = nanoTime.getAsLong();
-        if (failures >= MAX_FAILURES) {
-            if (now - lockedAt < LOCK_NANOS) {
+        // 所有实例共同保护检查、计数和解锁操作。
+        synchronized (ATTEMPTS) {
+            long now = nanoTime.getAsLong();
+            Attempts state = ATTEMPTS.get(username);
+            if (state != null && state.failures >= MAX_FAILURES) {
+                if (now - state.lockedAt < LOCK_NANOS) {
+                    return null;
+                }
+                ATTEMPTS.remove(username);
+            }
+
+            if (!VALID_PASS.equals(password)) {
+                Attempts attempts = ATTEMPTS.computeIfAbsent(username, key -> new Attempts());
+                if (++attempts.failures == MAX_FAILURES) {
+                    attempts.lockedAt = now;
+                }
                 return null;
             }
-            failures = 0;
-        }
 
-        if (!VALID_PASS.equals(password)) {
-            if (++failures == MAX_FAILURES) {
-                lockedAt = now;
-            }
-            return null;
+            ATTEMPTS.remove(username);
+            return "TOKEN-" + System.currentTimeMillis();
         }
-
-        failures = 0;
-        return "TOKEN-" + System.currentTimeMillis();
     }
 }
